@@ -119,6 +119,9 @@ function LogForm({ day, preset }: { day: Date; preset: DayStatus | null }) {
     <ScrollView
       style={{ backgroundColor: colors.background }}
       keyboardShouldPersistTaps="handled"
+      // Makes room for the keyboard and keeps the field being typed in visible above it.
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }]}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
         <Icon name="back" color={colors.accent} strokeWidth={1.75} />

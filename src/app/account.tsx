@@ -76,6 +76,9 @@ export default function AccountScreen() {
     <ScrollView
       style={{ backgroundColor: colors.background }}
       keyboardShouldPersistTaps="handled"
+      // Makes room for the keyboard and keeps the field being typed in visible above it.
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }]}>
       <Pressable
         accessibilityRole="button"
