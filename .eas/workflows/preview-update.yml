@@ -1,0 +1,14 @@
+name: Publish preview update
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish:
+    name: Publish the app for testing in Expo Go
+    type: update
+    environment: preview
+    params:
+      branch: preview
+      platform: ios
+      message: Preview for testing on a phone
