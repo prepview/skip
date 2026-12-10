@@ -23,15 +23,16 @@ type Line = { ml: number; abv: number; count: number; sizeIndex: number };
 type Lines = Record<DrinkType, Line>;
 
 export default function LogScreen() {
-  const { date } = useLocalSearchParams<{ date: string }>();
+  const { date, status } = useLocalSearchParams<{ date: string; status?: string }>();
   const day = parseKey(date ?? '');
   const today = new Date();
   // Only real, non-future days can be logged.
   if (!day || dateKey(day) > dateKey(today)) return <Redirect href="/" />;
-  return <LogForm day={day} />;
+  // Coming from Today's "I had a drink" button, the choice has already been made.
+  return <LogForm day={day} preset={status === 'drink' || status === 'sober' ? status : null} />;
 }
 
-function LogForm({ day }: { day: Date }) {
+function LogForm({ day, preset }: { day: Date; preset: DayStatus | null }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -42,7 +43,8 @@ function LogForm({ day }: { day: Date }) {
   const saved = days[key];
   const locale = dateLocale();
 
-  const [status, setStatus] = useState<DayStatus>(saved?.status ?? 'drink');
+  // Null means the user has not yet said how the day went: only the two choices are shown.
+  const [status, setStatus] = useState<DayStatus | null>(saved?.status ?? preset);
   const [lines, setLines] = useState<Lines>(() => initialLines(profile.sizes, saved?.drinks));
   const [mood, setMood] = useState<Mood | undefined>(saved?.mood);
   const [picked, setPicked] = useState<Tag[]>(saved?.tags ?? []);
@@ -88,6 +90,7 @@ function LogForm({ day }: { day: Date }) {
   };
 
   const save = () => {
+    if (!status) return;
     const trimmed = note.trim();
     const entry: DayEntry = { status };
     if (mood) entry.mood = mood;
@@ -128,169 +131,192 @@ function LogForm({ day }: { day: Date }) {
         {title}
       </Text>
 
-      <Segmented
-        label={title}
-        value={status}
-        onChange={setStatus}
-        options={[
-          { value: 'sober', label: t('log.sober') },
-          { value: 'drink', label: t('log.drink') },
-        ]}
-      />
-
-      {status === 'sober' ? (
-        <View style={[styles.card, styles.soberCard, { backgroundColor: colors.surface }]}>
-          <View style={[styles.soberDot, { backgroundColor: colors.accent }]}>
-            <Icon name="check" color={colors.onAccent} strokeWidth={2.25} />
-          </View>
-          <Text style={styles.flex}>{t('log.soberNote')}</Text>
+      {status === null ? (
+        <View style={styles.choice}>
+          <Text muted style={styles.choicePrompt}>
+            {t('log.choose')}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={() => setStatus('sober')} style={[styles.choiceButton, { backgroundColor: colors.accent }]}>
+            <Icon name="check" size={26} color={colors.onAccent} strokeWidth={2} />
+            <Text color={colors.onAccent} style={styles.choiceLabel}>
+              {t('log.sober')}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setStatus('drink')}
+            style={[styles.choiceButton, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong }]}>
+            <Icon name="glass" size={26} color={colors.text} />
+            <Text style={styles.choiceLabel}>{t('log.drink')}</Text>
+          </Pressable>
         </View>
       ) : (
         <>
-          <View style={[styles.card, styles.rows, { backgroundColor: colors.surface }]}>
-            {drinkTypes.map((type, index) => {
-              const line = lines[type];
-              const name = t(`drinks.${type}`);
-              return (
-                <View key={type} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
-                  <View style={[styles.rowIcon, { backgroundColor: colors.surfaceRaised }]}>
-                    <Icon name={type} color={colors.text} />
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('log.changeSize', { drink: name })}
-                    accessibilityValue={{ text: sizeText(type, line) }}
-                    onPress={() => cycleSize(type)}
-                    style={styles.rowText}>
-                    <Text variant="bodyStrong" style={styles.rowName}>
-                      {name}
-                    </Text>
-                    <Text variant="small" muted style={styles.sizeText}>
-                      {sizeText(type, line)}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('log.less', { drink: name })}
-                    disabled={line.count === 0}
-                    onPress={() => change(type, { count: Math.max(0, line.count - 1) })}
-                    style={styles.step}>
-                    <Icon name="minus" size={20} color={line.count === 0 ? colors.textMuted : colors.text} strokeWidth={1.75} />
-                  </Pressable>
-                  <Text style={styles.count}>{line.count}</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('log.more', { drink: name })}
-                    onPress={() => change(type, { count: line.count + 1 })}
-                    style={styles.step}>
-                    <Icon name="plus" size={20} color={colors.text} strokeWidth={1.75} />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-
-          <View style={[styles.card, styles.total, { backgroundColor: colors.surface }]}>
-            <View style={styles.flex}>
-              <Text style={styles.totalValue}>
-                {units.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{' '}
-                {t(`units.${profile.unitKey}`, { count: units })}
-              </Text>
-              <Text variant="small" muted>
-                {t('log.drinks', { count: total })}, {t('log.grams', { grams: Math.round(grams) })}
-              </Text>
-            </View>
-            <View style={[styles.level, { backgroundColor: level?.fill ?? colors.surfaceRaised }]}>
-              <Text variant="small" color={level?.on ?? colors.text} style={styles.levelText}>
-                {total > 0 ? t(`log.${levelOf(grams)}`) : t('log.nothing')}
-              </Text>
-            </View>
-          </View>
-
-          {photo ? (
-            <View style={styles.photoWrap}>
-              <Image source={{ uri: photoUri(photo) }} style={styles.photo} contentFit="cover" accessibilityLabel={t('log.photo')} />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  if (photo !== saved?.photo) dropPhoto(photo);
-                  setPhoto(undefined);
-                }}
-                style={styles.textButton}>
-                <Text variant="bodyStrong" color={colors.accent}>
-                  {t('log.removePhoto')}
-                </Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={pickPhoto} style={[styles.photoButton, { borderColor: colors.lineStrong }]}>
-              <Icon name="camera" color={colors.text} />
-              <Text variant="bodyStrong">{t('log.addPhoto')}</Text>
-            </Pressable>
-          )}
-
-          <View style={styles.group}>
-            <Text variant="label" muted style={styles.groupLabel}>
-              {t('log.occasion')}
-            </Text>
-            <View style={styles.wrap}>
-              {tags.map((tag) => (
-                <Chip
-                  key={tag}
-                  label={t(`tags.${tag}`)}
-                  selected={picked.includes(tag)}
-                  onPress={() => setPicked((current) => (current.includes(tag) ? current.filter((x) => x !== tag) : [...current, tag]))}
-                />
-              ))}
-            </View>
-          </View>
-        </>
-      )}
-
-      <View style={styles.group}>
-        <Text variant="label" muted style={styles.groupLabel}>
-          {t('log.feel')}
-        </Text>
-        <View style={styles.moods}>
-          {moods.map((value) => (
-            <Chip
-              key={value}
-              grow
-              label={t(`moods.${value}`)}
-              selected={mood === value}
-              onPress={() => setMood((current) => (current === value ? undefined : value))}
-            />
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.group}>
-        <Text variant="label" muted style={styles.groupLabel}>
-          {t('log.note')}
-        </Text>
-        <TextInput
-          accessibilityLabel={t('log.note')}
-          value={note}
-          onChangeText={setNote}
-          multiline
-          placeholder={t('log.notePlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          style={[styles.note, { backgroundColor: colors.surface, borderColor: colors.line, color: colors.text }]}
+        <Segmented
+          label={title}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: 'sober', label: t('log.sober') },
+            { value: 'drink', label: t('log.drink') },
+          ]}
         />
-      </View>
 
-      <Pressable accessibilityRole="button" onPress={save} style={[styles.save, { backgroundColor: colors.inverse }]}>
-        <Text variant="bodyStrong" color={colors.onInverse} style={styles.saveLabel}>
-          {t('log.save')}
-        </Text>
-      </Pressable>
+        {status === 'sober' ? (
+          <View style={[styles.card, styles.soberCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.soberDot, { backgroundColor: colors.accent }]}>
+              <Icon name="check" color={colors.onAccent} strokeWidth={2.25} />
+            </View>
+            <Text style={styles.flex}>{t('log.soberNote')}</Text>
+          </View>
+        ) : (
+          <>
+            <View style={[styles.card, styles.rows, { backgroundColor: colors.surface }]}>
+              {drinkTypes.map((type, index) => {
+                const line = lines[type];
+                const name = t(`drinks.${type}`);
+                return (
+                  <View key={type} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+                    <View style={[styles.rowIcon, { backgroundColor: colors.surfaceRaised }]}>
+                      <Icon name={type} color={colors.text} />
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('log.changeSize', { drink: name })}
+                      accessibilityValue={{ text: sizeText(type, line) }}
+                      onPress={() => cycleSize(type)}
+                      style={styles.rowText}>
+                      <Text variant="bodyStrong" style={styles.rowName}>
+                        {name}
+                      </Text>
+                      <Text variant="small" muted style={styles.sizeText}>
+                        {sizeText(type, line)}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('log.less', { drink: name })}
+                      disabled={line.count === 0}
+                      onPress={() => change(type, { count: Math.max(0, line.count - 1) })}
+                      style={styles.step}>
+                      <Icon name="minus" size={20} color={line.count === 0 ? colors.textMuted : colors.text} strokeWidth={1.75} />
+                    </Pressable>
+                    <Text style={styles.count}>{line.count}</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('log.more', { drink: name })}
+                      onPress={() => change(type, { count: line.count + 1 })}
+                      style={styles.step}>
+                      <Icon name="plus" size={20} color={colors.text} strokeWidth={1.75} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
 
-      {saved && (
-        <Pressable accessibilityRole="button" onPress={clear} style={styles.textButton}>
-          <Text variant="bodyStrong" muted>
-            {t('log.clear')}
+            <View style={[styles.card, styles.total, { backgroundColor: colors.surface }]}>
+              <View style={styles.flex}>
+                <Text style={styles.totalValue}>
+                  {units.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{' '}
+                  {t(`units.${profile.unitKey}`, { count: units })}
+                </Text>
+                <Text variant="small" muted>
+                  {t('log.drinks', { count: total })}, {t('log.grams', { grams: Math.round(grams) })}
+                </Text>
+              </View>
+              <View style={[styles.level, { backgroundColor: level?.fill ?? colors.surfaceRaised }]}>
+                <Text variant="small" color={level?.on ?? colors.text} style={styles.levelText}>
+                  {total > 0 ? t(`log.${levelOf(grams)}`) : t('log.nothing')}
+                </Text>
+              </View>
+            </View>
+
+            {photo ? (
+              <View style={styles.photoWrap}>
+                <Image source={{ uri: photoUri(photo) }} style={styles.photo} contentFit="cover" accessibilityLabel={t('log.photo')} />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (photo !== saved?.photo) dropPhoto(photo);
+                    setPhoto(undefined);
+                  }}
+                  style={styles.textButton}>
+                  <Text variant="bodyStrong" color={colors.accent}>
+                    {t('log.removePhoto')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={pickPhoto} style={[styles.photoButton, { borderColor: colors.lineStrong }]}>
+                <Icon name="camera" color={colors.text} />
+                <Text variant="bodyStrong">{t('log.addPhoto')}</Text>
+              </Pressable>
+            )}
+
+            <View style={styles.group}>
+              <Text variant="label" muted style={styles.groupLabel}>
+                {t('log.occasion')}
+              </Text>
+              <View style={styles.wrap}>
+                {tags.map((tag) => (
+                  <Chip
+                    key={tag}
+                    label={t(`tags.${tag}`)}
+                    selected={picked.includes(tag)}
+                    onPress={() => setPicked((current) => (current.includes(tag) ? current.filter((x) => x !== tag) : [...current, tag]))}
+                  />
+                ))}
+              </View>
+            </View>
+          </>
+        )}
+
+        <View style={styles.group}>
+          <Text variant="label" muted style={styles.groupLabel}>
+            {t('log.feel')}
+          </Text>
+          <View style={styles.moods}>
+            {moods.map((value) => (
+              <Chip
+                key={value}
+                grow
+                label={t(`moods.${value}`)}
+                selected={mood === value}
+                onPress={() => setMood((current) => (current === value ? undefined : value))}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.group}>
+          <Text variant="label" muted style={styles.groupLabel}>
+            {t('log.note')}
+          </Text>
+          <TextInput
+            accessibilityLabel={t('log.note')}
+            value={note}
+            onChangeText={setNote}
+            multiline
+            placeholder={t('log.notePlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.note, { backgroundColor: colors.surface, borderColor: colors.line, color: colors.text }]}
+          />
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={save} style={[styles.save, { backgroundColor: colors.inverse }]}>
+          <Text variant="bodyStrong" color={colors.onInverse} style={styles.saveLabel}>
+            {t('log.save')}
           </Text>
         </Pressable>
+
+        {saved && (
+          <Pressable accessibilityRole="button" onPress={clear} style={styles.textButton}>
+            <Text variant="bodyStrong" muted>
+              {t('log.clear')}
+            </Text>
+          </Pressable>
+        )}
+        </>
       )}
     </ScrollView>
   );
@@ -317,6 +343,10 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', minHeight: 44, alignSelf: 'flex-start', paddingRight: 12 },
   backLabel: { fontSize: 16 },
   title: { paddingHorizontal: 4 },
+  choice: { gap: 12, marginTop: 8 },
+  choicePrompt: { paddingHorizontal: 4, fontSize: 17, lineHeight: 24 },
+  choiceButton: { minHeight: 96, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 20 },
+  choiceLabel: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 26 },
   card: { borderRadius: 20 },
   soberCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
   soberDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

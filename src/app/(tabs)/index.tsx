@@ -151,7 +151,7 @@ export default function TodayScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.push(`/log/${todayKey}`)}
+                onPress={() => router.push({ pathname: '/log/[date]', params: { date: todayKey, status: 'drink' } })}
                 style={[styles.button, styles.half, { borderWidth: 1, borderColor: colors.lineStrong }]}>
                 <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit>
                   {t('today.drink')}

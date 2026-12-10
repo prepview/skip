@@ -86,7 +86,8 @@
     "clear": "Clear this day",
     "changeSize": "{{drink}}, change serving size",
     "more": "One more: {{drink}}",
-    "less": "One less: {{drink}}"
+    "less": "One less: {{drink}}",
+    "choose": "How was this day?"
   },
   "drinks": {
     "beer": "Beer",
