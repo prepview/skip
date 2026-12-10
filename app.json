@@ -55,6 +55,11 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "owner": "appskips-team"
+    "owner": "appskips-team",
+    "extra": {
+      "eas": {
+        "projectId": "0176c83e-b4cc-4d07-bace-23457d56c010"
+      }
+    }
   }
 }
