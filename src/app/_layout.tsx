@@ -10,11 +10,11 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { DaysProvider } from '@/data/days';
 import { SettingsProvider, useSettings } from '@/data/settings';
-import { restoreLanguage } from '@/i18n';
+import '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync();
@@ -28,14 +28,8 @@ export default function RootLayout() {
     HankenGrotesk_700Bold,
     InstrumentSerif_400Regular,
   });
-  const [languageReady, setLanguageReady] = useState(false);
-
-  useEffect(() => {
-    restoreLanguage().finally(() => setLanguageReady(true));
-  }, []);
-
   // A font that fails to load must not leave the app stuck on the splash screen.
-  const ready = (fontsLoaded || fontError != null) && languageReady;
+  const ready = fontsLoaded || fontError != null;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

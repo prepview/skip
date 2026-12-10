@@ -11,7 +11,7 @@ Stages 1 to 3 of the v1 build.
 - Calendar with month and year views, coloured by how heavy each day was.
 - Stats: streaks, monthly totals, an average week, the heaviest weekday and average amounts.
 - Dark, light and system themes.
-- English, German, Spanish and French. The app follows the phone's language and can be switched in Profile.
+- English only in version 1. All text is read from `src/i18n/locales/en.json`, so other languages can be added later without changing screens.
 - First-run questions that set a weekly goal, planned drinking days and a daily reminder.
 - Week planner, planned days on the week strip and a "week on plan" marker beside the streak.
 - Journey: short entries on what tends to change, opened by the longest alcohol-free run and never closed again. The health text is a draft and has not been clinically reviewed.
@@ -40,5 +40,6 @@ npx tsc --noEmit
 - `src/app` holds the screens (Expo Router). `(tabs)` is the four-tab area; `profile.tsx` opens on top of it.
 - `src/components` holds shared pieces such as the tab bar icons, the sunrise backdrop and the week strip.
 - `src/theme` holds colour and type tokens and the theme setting.
-- `src/i18n` holds the language setup and one JSON file per language.
+- `src/i18n` holds the language setup and the English text.
+- `docs/legal` holds the draft privacy policy and terms of use. Both need legal review before publication.
 - `src/data` holds on-device storage, the day log, drink sizes and the statistics maths.

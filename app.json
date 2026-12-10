@@ -2,17 +2,18 @@
   "expo": {
     "name": "Skip",
     "slug": "skip",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "skip",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": false,
       "bundleIdentifier": "com.prepview.skip",
-      "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
@@ -29,7 +30,6 @@
       "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
-    "locales": {},
     "plugins": [
       "expo-router",
       "expo-localization",

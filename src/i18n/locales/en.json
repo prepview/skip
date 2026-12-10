@@ -49,7 +49,6 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark",
-    "language": "Language",
     "version": "Version {{version}}",
     "region": "Region and drink sizes",
     "regions": {

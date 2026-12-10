@@ -11,11 +11,10 @@ import { Text } from '@/components/Text';
 import type { Region } from '@/data/drinks';
 import { setReminder } from '@/data/reminders';
 import { useSettings, type Reminder } from '@/data/settings';
-import { languages, setLanguage, type LanguageCode } from '@/i18n';
 import { useTheme, type ThemePreference } from '@/theme/ThemeProvider';
 
 export default function ProfileScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, preference, setPreference } = useTheme();
   const insets = useSafeAreaInsets();
   const { region, update, weeklyGoal, reminder } = useSettings();
@@ -46,7 +45,6 @@ export default function ProfileScreen() {
     { value: 'light', label: t('profile.light') },
     { value: 'dark', label: t('profile.dark') },
   ];
-  const current = (languages.find((l) => l.code === i18n.language)?.code ?? 'en') as LanguageCode;
 
   return (
     <ScrollView
@@ -92,28 +90,6 @@ export default function ProfileScreen() {
           {t('profile.appearance')}
         </Text>
         <Segmented label={t('profile.appearance')} options={appearance} value={preference} onChange={setPreference} />
-      </View>
-
-      <View style={styles.group}>
-        <Text variant="label" muted style={styles.groupLabel}>
-          {t('profile.language')}
-        </Text>
-        <View style={[styles.list, { backgroundColor: colors.surface }]}>
-          {languages.map((language, index) => {
-            const selected = language.code === current;
-            return (
-              <Pressable
-                key={language.code}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setLanguage(language.code)}
-                style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
-                <Text style={styles.rowLabel}>{language.name}</Text>
-                {selected && <Icon name="check" size={20} color={colors.accent} strokeWidth={2} />}
-              </Pressable>
-            );
-          })}
-        </View>
       </View>
 
       <View style={styles.group}>
