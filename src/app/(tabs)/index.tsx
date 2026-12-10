@@ -192,7 +192,7 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  scene: { minHeight: 580, paddingHorizontal: 20, paddingBottom: 120 },
+  scene: { minHeight: 500, paddingHorizontal: 20, paddingBottom: 104 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, gap: 12 },
   date: { flex: 1 },
   profile: {
@@ -205,9 +205,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hero: { alignItems: 'center', marginTop: 40 },
+  hero: { alignItems: 'center', marginTop: 16 },
   heroLabel: { letterSpacing: 1.8 },
-  number: { fontFamily: fonts.thin, fontSize: 120, lineHeight: 124, marginTop: 4 },
+  number: { fontFamily: fonts.thin, fontSize: 104, lineHeight: 108, marginTop: 2 },
   marker: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   markerText: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
-  headline: { textAlign: 'center', marginTop: 16, maxWidth: 320 },
+  headline: { textAlign: 'center', marginTop: 12, maxWidth: 320 },
   weekCard: { borderRadius: 20 },
   planLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingBottom: 6 },
   planText: { textAlign: 'center' },

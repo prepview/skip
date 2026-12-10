@@ -22,6 +22,13 @@ export type DayEntry = {
 export type DayMap = Record<string, DayEntry>;
 
 const KEY = 'skip.days.v1';
+const PENDING_KEY = 'skip.days.pending.v1';
+
+/** Days changed on this device and not yet confirmed by the server, with the time of the change. */
+export type PendingMap = Record<string, string>;
+
+/** A day as the server holds it. A deleted day arrives as a tombstone. */
+export type RemoteDay = { day: string; entry: DayEntry | null; deleted: boolean; updated_at: string };
 
 /** Local calendar date as YYYY-MM-DD. Never uses UTC, so a late-night log lands on the right day. */
 export function dateKey(date: Date): string {
@@ -68,38 +75,89 @@ export function soberStreak(days: DayMap, today: Date): number {
 type DaysValue = {
   ready: boolean;
   days: DayMap;
+  pending: PendingMap;
   setDay: (key: string, entry: DayEntry | null) => void;
+  /** Drops pending marks the server has confirmed, unless the day changed again since. */
+  confirmSynced: (sent: PendingMap) => void;
+  /** Applies days from the server, except where this device has a newer unsynced change. */
+  applyRemote: (rows: RemoteDay[]) => void;
+  /** Marks every local day as unsynced, used when a guest's log is first attached to an account. */
+  markAllPending: () => void;
+  /** Removes the whole log from this device. */
+  wipe: () => void;
 };
 
 const DaysContext = createContext<DaysValue | null>(null);
 
 export function DaysProvider({ children }: { children: ReactNode }) {
   const [days, setDays] = useState<DayMap>({});
+  const [pending, setPending] = useState<PendingMap>({});
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    readJson<DayMap>(KEY, {}).then((stored) => {
-      setDays(stored);
+    Promise.all([readJson<DayMap>(KEY, {}), readJson<PendingMap>(PENDING_KEY, {})]).then(([storedDays, storedPending]) => {
+      setDays(storedDays);
+      setPending(storedPending);
       setReady(true);
     });
   }, []);
 
-  const value = useMemo<DaysValue>(
-    () => ({
+  const value = useMemo<DaysValue>(() => {
+    const saveDays = (next: DayMap) => {
+      writeJson(KEY, next);
+      return next;
+    };
+    const savePending = (next: PendingMap) => {
+      writeJson(PENDING_KEY, next);
+      return next;
+    };
+    return {
       ready,
       days,
+      pending,
       setDay: (key, entry) => {
         setDays((current) => {
           const next = { ...current };
           if (entry) next[key] = entry;
           else delete next[key];
-          writeJson(KEY, next);
-          return next;
+          return saveDays(next);
+        });
+        setPending((current) => savePending({ ...current, [key]: new Date().toISOString() }));
+      },
+      confirmSynced: (sent) => {
+        setPending((current) => {
+          const next = { ...current };
+          for (const [key, stamp] of Object.entries(sent)) if (next[key] === stamp) delete next[key];
+          return savePending(next);
         });
       },
-    }),
-    [days, ready],
-  );
+      applyRemote: (rows) => {
+        setDays((current) => {
+          const next = { ...current };
+          for (const row of rows) {
+            const local = pending[row.day];
+            // Compared as times, not text: the device and the server format timestamps differently.
+            if (local && Date.parse(local) > Date.parse(row.updated_at)) continue;
+            if (row.deleted || !row.entry) delete next[row.day];
+            else next[row.day] = row.entry;
+          }
+          return saveDays(next);
+        });
+      },
+      markAllPending: () => {
+        const stamp = new Date().toISOString();
+        setPending((current) => {
+          const next = { ...current };
+          for (const key of Object.keys(days)) next[key] ??= stamp;
+          return savePending(next);
+        });
+      },
+      wipe: () => {
+        setDays(saveDays({}));
+        setPending(savePending({}));
+      },
+    };
+  }, [days, pending, ready]);
 
   return <DaysContext value={value}>{children}</DaysContext>;
 }

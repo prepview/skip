@@ -23,9 +23,20 @@ export type Settings = {
   reminder: Reminder;
   /** What the user said they want more of, from the first-run questions. */
   motives: string[];
+  /** When the settings last changed on any device. The newer copy wins when syncing. */
+  updatedAt: string | null;
+  /** The account this device's data belongs to. Null while the app is used without an account. */
+  owner: string | null;
 };
 
-type SettingsValue = Settings & { ready: boolean; update: (patch: Partial<Settings>) => void };
+type SettingsValue = Settings & {
+  ready: boolean;
+  update: (patch: Partial<Settings>) => void;
+  /** Replaces settings with the server's copy without marking them as changed here. */
+  replace: (next: Partial<Settings>) => void;
+  /** Returns to first-run defaults, used after signing out or deleting the account. */
+  reset: () => void;
+};
 
 const KEY = 'skip.settings.v1';
 const SettingsContext = createContext<SettingsValue | null>(null);
@@ -42,6 +53,8 @@ function defaults(): Settings {
     weekPlans: {},
     reminder: 'off',
     motives: [],
+    updatedAt: null,
+    owner: null,
   };
 }
 
@@ -62,10 +75,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       ready,
       update: (patch) => {
         setSettings((current) => {
-          const next = { ...current, ...patch };
+          // Changing which account owns the data is bookkeeping, not a settings change to sync.
+          const stamp = 'owner' in patch && Object.keys(patch).length === 1 ? current.updatedAt : new Date().toISOString();
+          const next = { ...current, ...patch, updatedAt: stamp };
           writeJson(KEY, next);
           return next;
         });
+      },
+      replace: (incoming) => {
+        setSettings((current) => {
+          const next = { ...current, ...incoming };
+          writeJson(KEY, next);
+          return next;
+        });
+      },
+      reset: () => {
+        const next = defaults();
+        writeJson(KEY, next);
+        setSettings(next);
       },
     }),
     [settings, ready],

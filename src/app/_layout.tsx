@@ -12,8 +12,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { AuthProvider } from '@/data/auth';
 import { DaysProvider } from '@/data/days';
 import { SettingsProvider, useSettings } from '@/data/settings';
+import { SyncProvider } from '@/data/sync';
 import '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
@@ -39,11 +41,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <SettingsProvider>
-        <DaysProvider>
-          <Shell />
-        </DaysProvider>
-      </SettingsProvider>
+      <AuthProvider>
+        <SettingsProvider>
+          <DaysProvider>
+            <SyncProvider>
+              <Shell />
+            </SyncProvider>
+          </DaysProvider>
+        </SettingsProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

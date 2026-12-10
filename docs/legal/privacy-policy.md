@@ -14,7 +14,7 @@ Contact for anything in this policy: [CONTACT EMAIL].
 
 ## What we collect
 
-**Account details.** Your email address and a password. The password is stored only in a scrambled (hashed) form that we cannot read.
+**Account details.** Your email address, a password, and the date you gave consent. The password is stored only in a scrambled (hashed) form that we cannot read.
 
 **Your log.** What you choose to record in the app: for each day, whether you drank alcohol, and if you add it, the type, size and number of drinks, a mood, occasion tags and a written note.
 
@@ -52,7 +52,7 @@ A record of how much alcohol someone drinks can reveal information about their h
 
 We use a small number of service providers, who act only on our instructions:
 
-- **Supabase** (database, sign-in and hosting). Your data is stored in the European Union, in [REGION, E.G. FRANKFURT, GERMANY].
+- **Supabase** (database, sign-in and hosting). Your data is stored in the European Union, in Ireland.
 - **[EMAIL DELIVERY PROVIDER, IF ANY]** (account emails such as password reset).
 
 Apple distributes the app and handles the download through the App Store under its own privacy policy. We do not share your log with Apple.

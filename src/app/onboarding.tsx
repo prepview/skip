@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -39,6 +39,10 @@ export default function OnboardingScreen() {
   const [planned, setPlanned] = useState<number[]>([5]);
   const [reminder, setReminderChoice] = useState<Reminder>('evening');
 
+  // Signing in on a new phone brings settings that are already set up: skip the questions then.
+  // The flag stops this from firing while this screen itself is finishing.
+  const [finishing, setFinishing] = useState(false);
+
   const chosen = planned.slice(0, target);
   // 5 January 2026 is a Monday, which gives the weekday names in Monday-first order.
   const weekday = (index: number, style: 'short' | 'long') =>
@@ -50,6 +54,7 @@ export default function OnboardingScreen() {
   };
 
   const finish = async () => {
+    setFinishing(true);
     // If notifications are refused, the reminder is saved as off so the setting tells the truth.
     const allowed = await setReminder(reminder, {
       title: 'Skip',
@@ -64,8 +69,10 @@ export default function OnboardingScreen() {
       reminder: allowed ? reminder : 'off',
       motives: why,
     });
-    router.replace('/');
+    router.replace('/account?first=1');
   };
+
+  if (settings.onboarded && !finishing) return <Redirect href="/" />;
 
   if (step === 0) {
     return (
@@ -82,6 +89,11 @@ export default function OnboardingScreen() {
         <Pressable accessibilityRole="button" onPress={() => setStep(1)} style={[styles.primary, styles.welcomeButton, { backgroundColor: '#F3F5F4' }]}>
           <Text variant="bodyStrong" color="#0C1114" style={styles.primaryLabel}>
             {t('onboarding.start')}
+          </Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/account?mode=signIn')} style={styles.secondary}>
+          <Text variant="bodyStrong" color={scene.text}>
+            {t('onboarding.haveAccount')}
           </Text>
         </Pressable>
       </SunriseScene>
@@ -290,6 +302,7 @@ const styles = StyleSheet.create({
   welcomeTitle: { fontFamily: fonts.serif, fontSize: 50, lineHeight: 54 },
   welcomeBody: { fontSize: 17, lineHeight: 25, maxWidth: 300 },
   welcomeButton: { marginTop: 'auto' },
+  secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: -8 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   backButton: { width: 44, height: 44, justifyContent: 'center' },
   track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden', marginRight: 44 },
